@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>發酵科學模擬器</title>
+    
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Font Awesome 圖標庫 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- 引入 React 和 ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- 引入 Babel 用於在瀏覽器中編譯 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        
+        /* 動畫類別 */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-in.fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        
+        @keyframes zoomIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .animate-in.zoom-in { animation: zoomIn 0.25s ease-out forwards; }
+        
+        /* 自定義隱形滾動條（僅在螢幕過小時出現，平時不干擾畫面） */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col">
+    <div id="root" class="flex flex-col flex-grow"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [currentScene, setCurrentScene] = useState('intro');
+            const goTo = (scene) => setCurrentScene(scene);
+
+            return (
+                <div className="h-screen w-screen bg-slate-100 font-sans text-slate-800 flex flex-col overflow-hidden">
+                <header className="bg-blue-600 text-white px-5 py-3 shadow-md flex justify-between items-center shrink-0">
+                    <div className="flex items-center gap-2 text-lg font-bold whitespace-nowrap mr-4">
+                    <i className="fa-solid fa-flask text-xl"></i>
+                    <span>發酵科學模擬器</span>
+                    </div>
+                    <nav className="flex gap-2 sm:gap-3 whitespace-nowrap">
+                    <button onClick={() => goTo('intro')} className={`px-3 py-1 rounded-full text-sm font-bold transition-colors ${currentScene === 'intro' ? 'bg-white text-blue-600' : 'hover:bg-blue-500'}`}>1. 知識學堂</button>
+                    <button onClick={() => goTo('factory')} className={`px-3 py-1 rounded-full text-sm font-bold transition-colors ${currentScene === 'factory' ? 'bg-white text-blue-600' : 'hover:bg-blue-500'}`}>2. 工廠模擬</button>
+                    <button onClick={() => goTo('applications')} className={`px-3 py-1 rounded-full text-sm font-bold transition-colors ${currentScene === 'applications' ? 'bg-white text-blue-600' : 'hover:bg-blue-500'}`}>3. 發酵的應用</button>
+                    <button onClick={() => goTo('experiment')} className={`px-3 py-1 rounded-full text-sm font-bold transition-colors ${currentScene === 'experiment' ? 'bg-white text-blue-600' : 'hover:bg-blue-500'}`}>4. 氣球實驗</button>
+                    <button onClick={() => goTo('quiz')} className={`px-3 py-1 rounded-full text-sm font-bold transition-colors ${currentScene === 'quiz' ? 'bg-white text-blue-600' : 'hover:bg-blue-500'}`}>5. 小測驗</button>
+                    </nav>
+                </header>
+
+                <main className="flex-grow flex items-center justify-center p-3 sm:p-4 overflow-hidden">
+                    <div className="w-full max-w-5xl bg-white rounded-2xl shadow-xl overflow-hidden relative flex flex-col" style={{height: '92vh', maxHeight: '720px', minHeight: '580px'}}>
+                    {currentScene === 'intro' && <IntroScene onNext={() => goTo('factory')} />}
+                    {currentScene === 'factory' && <FactoryScene onNext={() => goTo('applications')} />}
+                    {currentScene === 'applications' && <ApplicationsScene onNext={() => goTo('experiment')} />}
+                    {currentScene === 'experiment' && <ExperimentScene onNext={() => goTo('quiz')} />}
+                    {currentScene === 'quiz' && <QuizScene onRestart={() => goTo('intro')} />}
+                    </div>
+                </main>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Scene 1: Intro (知識學堂 + 益力多與代田菌生活化引導)
+        // ==========================================
+        function IntroScene({ onNext }) {
+            return (
+                <div className="p-5 md:p-6 text-center animate-in fade-in duration-400 flex-grow overflow-y-auto custom-scrollbar flex flex-col justify-between">
+                    <div className="shrink-0">
+                        <div className="bg-yellow-100 text-yellow-600 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-2 shadow-sm border-2 border-white">
+                            <i className="fa-solid fa-wand-magic-sparkles text-2xl"></i>
+                        </div>
+                        <h1 className="text-3xl font-extrabold mb-4 text-blue-800">什麼是發酵？</h1>
+                    </div>
+                    
+                    <div className="grid md:grid-cols-2 gap-4 text-left mb-4 shrink-0">
+                        <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="text-lg font-bold text-blue-700 mb-1.5 flex items-center gap-2">
+                            <i className="fa-solid fa-microscope"></i> 科學定義
+                        </h3>
+                        <p className="text-[14px] leading-snug text-slate-700">發酵是一種<strong>代謝過程</strong>。微生物透過體內的<strong>酶（酵素）</strong>，將有機物質分解，產生化學變化的過程。</p>
+                        </div>
+                        
+                        <div className="bg-green-50 p-4 rounded-xl border border-green-200 shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="text-lg font-bold text-green-700 mb-1.5 flex items-center gap-2">
+                            <i className="fa-solid fa-face-smile-beam"></i> 小學生翻譯
+                        </h3>
+                        <p className="text-[14px] leading-snug text-slate-700">簡單來說，發酵就是微生物的魔法<strong>「消化與變身」遊戲</strong>！細菌或酵母菌吃下糖分後，就像用化學小剪刀把食物變成全新的東西！</p>
+                        </div>
+                    </div>
+
+                    <div className="bg-purple-50 p-4 rounded-xl border border-purple-200 shadow-sm mb-4 w-full text-left flex flex-col md:flex-row items-center gap-4 shrink-0">
+                        <div className="shrink-0">
+                            <div className="w-16 h-16 bg-white rounded-full flex flex-col items-center justify-center shadow-sm border-2 border-purple-200 relative">
+                                <span className="text-2xl">🥛</span>
+                                <span className="absolute -bottom-1 -right-1 text-lg animate-bounce">🦸‍♂️</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 className="font-bold text-[17px] text-purple-800 mb-1 flex items-center gap-1.5">
+                                <i className="fa-solid fa-vial-circle-check text-purple-600"></i> 生活中的發酵大明星：益力多與「代田菌」！
+                            </h4>
+                            <p className="text-slate-700 text-[14px] leading-snug mb-2">
+                                大家平時最喜歡飲用的益力多（養樂多），酸酸甜甜，其實就是「乳酸發酵」的神奇成果！每一小瓶內都含有<strong>至少 100 億個活性「代田菌」小超人</strong>。
+                            </p>
+                            <p className="text-slate-700 text-[14px] leading-snug font-bold border-l-4 border-purple-400 pl-2">
+                                普通的細菌一進入人體，通常會被強酸性的「胃酸」和強鹼性的「膽汁」消滅。但科學家挑選出的代田菌就具有<strong>極強大的耐酸性與耐膽汁性</strong>！牠們好像穿上了無敵防護衣一樣，能夠抵抗胃酸和膽汁的重重破壞，安全地<strong>活著抵達腸道</strong>。代田菌到達腸道之後，就可以<strong>增加益生菌（好細菌）、打敗壞細菌，從而改善腸道健康、提升我們的免疫力</strong>，守護我們的身體健康！
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="shrink-0 text-center mt-auto pt-2">
+                        <p className="text-[15px] font-bold text-blue-700 mb-3 animate-pulse">
+                            🚀 準備好了嗎？讓我們一起潛入「益力多工廠的一天」，了解如何透過專業的「工業發酵 6 大步驟」來培育這些厲害的代田菌小超人！
+                        </p>
+                        <button 
+                            onClick={onNext}
+                            className="bg-orange-500 hover:bg-orange-600 text-white text-[16px] font-bold py-2.5 px-6 rounded-full shadow-md transform hover:scale-105 transition-all inline-flex items-center justify-center gap-2"
+                        >
+                            進入益力多工廠模擬 <i className="fa-solid fa-industry"></i>
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Scene 2: Factory Simulator
+        // ==========================================
+        function FactoryScene({ onNext }) {
+            const [step, setStep] = useState(0);
+            const [taskCompleted, setTaskCompleted] = useState(false);
+            
+            const [s0_milk, setS0_milk] = useState(false);
+            const [s0_sugar, setS0_sugar] = useState(false);
+            const [s1_temp, setS1_temp] = useState(25);
+            const [s2_bacteria, setS2_bacteria] = useState(0);
+            const [s3_progress, setS3_progress] = useState(0);
+            const [s4_bottles, setS4_bottles] = useState(0);
+            const [s5_clean, setS5_clean] = useState(0);
+
+            useEffect(() => {
+                setTaskCompleted(false);
+                setS0_milk(false);
+                setS0_sugar(false);
+                setS1_temp(25);
+                setS2_bacteria(0);
+                setS3_progress(0);
+                setS4_bottles(0);
+                setS5_clean(0);
+            }, [step]);
+
+            useEffect(() => {
+                if (step === 0 && s0_milk && s0_sugar) setTaskCompleted(true);
+                if (step === 1 && s1_temp >= 120) setTaskCompleted(true);
+                if (step === 2 && s2_bacteria >= 5) setTaskCompleted(true);
+                if (step === 4 && s4_bottles >= 3) setTaskCompleted(true);
+                if (step === 5 && s5_clean >= 100) setTaskCompleted(true);
+            }, [step, s0_milk, s0_sugar, s1_temp, s2_bacteria, s4_bottles, s5_clean]);
+
+            const steps = [
+                {
+                    title: "準備培養基", kidTitle: "調配專屬營養大餐",
+                    desc: "工廠會把脫脂奶粉、糖和過濾水混合在一起，煮成一鍋營養豐富的甜牛奶，準備給「代田菌」吃。", sciDesc: "為微生物接種與生產提供所需的營養源。",
+                    icon: "fa-flask", iconColor: "text-orange-500", bg: "bg-orange-50"
+                },
+                {
+                    title: "滅菌處理", kidTitle: "徹底高溫大掃除",
+                    desc: "高溫煮沸消毒把環境裡其他壞細菌殺死，防止牠們來搶食物。如果不這麼做，其他雜菌混進去，益力多就會壞掉。", sciDesc: "嚴格殺菌，確保無菌狀態，防止雜菌污染。",
+                    icon: "fa-temperature-high", iconColor: "text-red-500", bg: "bg-red-50"
+                },
+                {
+                    title: "培養菌種", kidTitle: "挑選最強先鋒部隊",
+                    desc: "在實驗室裡，先養出一批最健康、數量夠多的純種「代田菌」，確保每隻都能好好工作。", sciDesc: "接種與擴培：培養純度高且活躍的初始菌種並注入發酵槽。",
+                    icon: "fa-microscope", iconColor: "text-purple-500", bg: "bg-purple-50"
+                },
+                {
+                    title: "生產發酵", kidTitle: "開發酵派對",
+                    desc: "把代田菌放進巨大的恆溫水槽。牠們會努力吃掉牛奶裡的糖分後，會產生「乳酸」，讓原本甜甜的牛奶變成帶有酸味的發酵乳。", sciDesc: "在最佳條件下讓微生物生長並產生目標產物。",
+                    icon: "fa-industry", iconColor: "text-blue-500", bg: "bg-blue-50"
+                },
+                {
+                    title: "提取與純化", kidTitle: "變身與裝瓶",
+                    desc: "發酵完成後進行過濾，加入果糖調味，最後無菌狀態下裝進小瓶子裡封口。", sciDesc: "從發酵液中分離並精煉出最終產物。",
+                    icon: "fa-bottle-water", iconColor: "text-cyan-500", bg: "bg-cyan-50"
+                },
+                {
+                    title: "廢棄物處理", kidTitle: "環保小衛士",
+                    desc: "工廠產生的廢水不能隨便倒掉，必須經過污水處理系統過濾，確認沒有污染才能排入大自然。", sciDesc: "妥善處理發酵過程廢水，保護環境。",
+                    icon: "fa-recycle", iconColor: "text-green-500", bg: "bg-green-50"
+                }
+            ];
+
+            const renderVisuals = () => {
+                switch(step) {
+                case 0: return (
+                    <div className="relative w-24 h-32 border-4 border-slate-400 rounded-b-2xl border-t-0 flex flex-col justify-end overflow-hidden bg-slate-50 shadow-inner">
+                    <div className={`w-full transition-all duration-700 bg-yellow-200/80 ${s0_sugar ? 'h-1/2' : 'h-0'}`}></div>
+                    <div className={`w-full transition-all duration-700 bg-white ${s0_milk ? 'h-1/2' : 'h-0'}`}></div>
+                    </div>
+                );
+                case 1: return (
+                    <div className={`relative w-24 h-32 border-4 border-slate-400 rounded-b-2xl border-t-0 flex flex-col justify-end overflow-hidden transition-colors duration-1000 ${s1_temp >= 120 ? 'bg-red-200' : 'bg-orange-100'} shadow-inner`}>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <i className={`fa-solid fa-temperature-full text-3xl ${s1_temp >= 120 ? 'text-red-600 animate-pulse' : 'text-slate-400'}`}></i>
+                        <span className={`font-bold text-lg mt-1 ${s1_temp >= 120 ? 'text-red-700' : 'text-slate-500'}`}>{s1_temp}°C</span>
+                    </div>
+                    </div>
+                );
+                case 2: return (
+                    <div className="relative w-28 h-32 border-4 border-slate-400 rounded-b-2xl border-t-0 bg-yellow-100 flex flex-wrap content-end justify-center p-2 gap-1.5 overflow-hidden shadow-inner">
+                    {Array.from({length: s2_bacteria}).map((_, i) => (
+                        <i key={i} className="fa-solid fa-bug text-purple-600 animate-bounce text-xl"></i>
+                    ))}
+                    {s2_bacteria === 0 && <span className="text-slate-400 text-xs mb-3 font-bold text-center">等待加入菌種...</span>}
+                    </div>
+                );
+                case 3: return (
+                    <div className={`relative w-24 h-32 border-4 border-slate-400 rounded-b-2xl border-t-0 flex flex-col justify-end overflow-hidden transition-colors duration-1000 shadow-inner`} style={{backgroundColor: s3_progress > 80 ? '#fde68a' : '#ffedd5'}}>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                        <span className="font-bold text-xl text-slate-700">{s3_progress}%</span>
+                        {s3_progress > 0 && s3_progress < 100 && <i className="fa-solid fa-droplet text-blue-500 animate-bounce mt-1 text-xl"></i>}
+                    </div>
+                    <div className="w-full bg-yellow-400/40 transition-all duration-300" style={{height: `${s3_progress}%`}}></div>
+                    </div>
+                );
+                case 4: return (
+                    <div className="flex gap-2 items-end h-28">
+                    {[1,2,3].map(b => (
+                        <div key={b} className={`relative w-10 h-20 border-4 rounded-t-xl rounded-b-md flex flex-col justify-end overflow-hidden transition-all duration-300 ${s4_bottles >= b ? 'border-orange-500 bg-orange-50' : 'border-slate-300 bg-white'}`}>
+                        <div className={`w-full bg-orange-300 transition-all duration-700 ${s4_bottles >= b ? 'h-3/4' : 'h-0'}`}></div>
+                        {s4_bottles >= b && <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-orange-900 text-[10px] font-bold">益</div>}
+                        </div>
+                    ))}
+                    </div>
+                );
+                case 5: return (
+                    <div className="flex flex-col items-center gap-2 w-full px-4">
+                        <div className="flex items-center gap-3 w-full">
+                            <div className="w-12 h-12 rounded-full border-4 border-slate-300 flex items-center justify-center transition-colors duration-1000 shadow-inner shrink-0" style={{backgroundColor: s5_clean >= 100 ? '#bfdbfe' : '#a16207'}}>
+                                <i className="fa-solid fa-droplet text-white text-xl"></i>
+                            </div>
+                            <div className="flex-grow">
+                                <div className="w-full h-3 bg-slate-200 rounded-full overflow-hidden relative shadow-inner">
+                                    <div className="h-full bg-green-500 transition-all duration-300" style={{width: `${s5_clean}%`}}></div>
+                                </div>
+                            </div>
+                            <i className={`fa-solid fa-recycle text-green-600 text-2xl shrink-0 ${s5_clean > 0 && s5_clean < 100 ? 'animate-spin' : ''}`}></i>
+                        </div>
+                        <span className="font-bold text-xs text-slate-600">{s5_clean >= 100 ? '清澈水 - 已安全排放' : '處理廢污水中...'}</span>
+                    </div>
+                );
+                default: return null;
+                }
+            };
+
+            const renderControls = () => {
+                switch(step) {
+                case 0: return (
+                    <React.Fragment>
+                    <button onClick={() => setS0_milk(true)} disabled={s0_milk} className={`px-3 py-1.5 rounded-lg font-bold border-2 text-[13px] ${s0_milk ? 'bg-slate-100 border-slate-200 text-slate-400' : 'bg-white border-blue-400 text-blue-600 hover:bg-blue-50'} shadow-sm`}><i className="fa-solid fa-plus"></i> 加入脫脂奶粉</button>
+                    <button onClick={() => setS0_sugar(true)} disabled={s0_sugar} className={`px-3 py-1.5 rounded-lg font-bold border-2 text-[13px] ${s0_sugar ? 'bg-slate-100 border-slate-200 text-slate-400' : 'bg-white border-yellow-400 text-yellow-600 hover:bg-yellow-50'} shadow-sm`}><i className="fa-solid fa-plus"></i> 加入糖水</button>
+                    </React.Fragment>
+                );
+                case 1: return (
+                    <button onClick={() => setS1_temp(Math.min(120, s1_temp + 35))} disabled={s1_temp >= 120} className="px-5 py-2 rounded-lg font-bold bg-red-500 text-white hover:bg-red-600 active:scale-95 disabled:bg-slate-300 flex items-center gap-2 shadow-sm text-sm">
+                    <i className="fa-solid fa-fire"></i> 點擊加壓加熱
+                    </button>
+                );
+                case 2: return (
+                    <button onClick={() => setS2_bacteria(s2_bacteria + 1)} disabled={s2_bacteria >= 5} className="px-5 py-2 rounded-lg font-bold bg-purple-500 text-white hover:bg-purple-600 active:scale-95 disabled:bg-slate-300 flex items-center gap-2 shadow-sm text-sm">
+                    <i className="fa-solid fa-bug"></i> 繁殖代田菌
+                    </button>
+                );
+                case 3: return (
+                    <button onClick={() => {
+                    if (s3_progress > 0) return;
+                    let p = 0; const timer = setInterval(() => { p += 10; setS3_progress(p); if (p >= 100) { clearInterval(timer); setTaskCompleted(true); } }, 200);
+                    }} disabled={s3_progress > 0} className="px-5 py-2 rounded-lg font-bold bg-blue-500 text-white hover:bg-blue-600 active:scale-95 disabled:bg-slate-300 flex items-center gap-2 shadow-sm text-sm">
+                    <i className="fa-solid fa-play"></i> 開始發酵計時
+                    </button>
+                );
+                case 4: return (
+                    <button onClick={() => setS4_bottles(s4_bottles + 1)} disabled={s4_bottles >= 3} className="px-5 py-2 rounded-lg font-bold bg-orange-500 text-white hover:bg-orange-600 active:scale-95 disabled:bg-slate-300 flex items-center gap-2 shadow-sm text-sm">
+                    <i className="fa-solid fa-box"></i> 填充一瓶
+                    </button>
+                );
+                case 5: return (
+                    <button onClick={() => setS5_clean(Math.min(100, s5_clean + 34))} disabled={s5_clean >= 100} className="px-5 py-2 rounded-lg font-bold bg-green-500 text-white hover:bg-green-600 active:scale-95 disabled:bg-slate-300 flex items-center gap-2 shadow-sm text-sm">
+                    <i className="fa-solid fa-shield-halved"></i> 啟動過濾系統
+                    </button>
+                );
+                default: return null;
+                }
+            };
+
+            return (
+                <div className="p-5 md:p-6 flex flex-col h-full overflow-y-auto custom-scrollbar animate-in fade-in duration-400 justify-between">
+                <h2 className="text-2xl font-extrabold text-blue-800 mb-3 text-center shrink-0">工廠發酵 6 大步驟</h2>
+                
+                <div className="flex justify-between mb-4 relative px-2 shrink-0">
+                    <div className="absolute top-1/2 left-2 right-2 h-1.5 bg-slate-200 -z-10 transform -translate-y-1/2 rounded-full"></div>
+                    <div className="absolute top-1/2 left-2 h-1.5 bg-green-500 -z-10 transform -translate-y-1/2 transition-all duration-300 rounded-full" style={{ width: `calc(${(step / 5) * 100}% - 16px)` }}></div>
+                    {steps.map((_, i) => (
+                    <div key={i} className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm border-2 transition-colors duration-300 z-10 ${i <= step ? 'bg-green-500 border-green-200 text-white' : 'bg-white border-slate-300 text-slate-400'}`}>
+                        {i + 1}
+                    </div>
+                    ))}
+                </div>
+
+                <div className={`flex-grow grid grid-cols-1 md:grid-cols-2 gap-5 p-5 rounded-2xl ${steps[step].bg} transition-colors duration-500 border border-slate-200 shrink-0`}>
+                    <div className="flex flex-col justify-center">
+                    <div className="flex items-center gap-3 mb-3">
+                        <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm shrink-0">
+                            <i className={`fa-solid ${steps[step].icon} ${steps[step].iconColor} text-xl`}></i>
+                        </div>
+                        <div>
+                            <div className="bg-white/80 inline-block px-2 py-0.5 rounded font-bold text-[11px] mb-0.5 text-slate-600">步驟 {step + 1}</div>
+                            <h3 className="text-xl font-bold">{steps[step].kidTitle}</h3>
+                        </div>
+                    </div>
+                    
+                    <div className="bg-white p-3 rounded-xl shadow-sm mb-2 text-slate-700">
+                        <p className="text-[14px] leading-snug"><strong>魔法過程：</strong><br/>{steps[step].desc}</p>
+                    </div>
+                    <p className="text-[12px] text-slate-500 italic bg-white/50 p-2 rounded-lg border border-white"><strong>科學定義：</strong>{steps[step].title} - {steps[step].sciDesc}</p>
+                    </div>
+
+                    <div className="bg-white/80 backdrop-blur rounded-xl p-3 shadow-sm border border-dashed border-slate-300 flex flex-col relative min-h-[220px]">
+                    {taskCompleted && (
+                        <div className="absolute top-2 right-2 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-[11px] font-bold flex items-center gap-1 z-20 shadow-sm border border-green-200">
+                            <i className="fa-solid fa-circle-check"></i> 完成
+                        </div>
+                    )}
+                    <h4 className="font-bold text-slate-700 mb-1 flex items-center gap-1.5 justify-center pb-1 text-[13px] border-b border-slate-200">
+                        <i className="fa-solid fa-gamepad text-blue-500"></i> 互動模擬器
+                    </h4>
+                    
+                    <div className="flex-grow flex items-center justify-center p-2 bg-slate-50/50 rounded-lg mb-2">
+                        {renderVisuals()}
+                    </div>
+                    
+                    <div className="flex flex-wrap items-center justify-center gap-2 shrink-0">
+                        {renderControls()}
+                    </div>
+                    </div>
+                </div>
+
+                <div className="flex justify-between mt-4 shrink-0 pt-1">
+                    <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="px-5 py-2 rounded-full font-bold text-sm text-slate-600 bg-slate-200 hover:bg-slate-300 disabled:opacity-50 transition-colors flex items-center gap-1.5">
+                    <i className="fa-solid fa-chevron-left"></i> 上一步
+                    </button>
+                    {step < 5 ? (
+                    <button onClick={() => setStep(step + 1)} disabled={!taskCompleted} className={`px-6 py-2 rounded-full font-bold text-sm flex items-center gap-1.5 transition-all duration-300 ${taskCompleted ? 'text-white bg-blue-500 hover:bg-blue-600 shadow' : 'text-slate-400 bg-slate-200 cursor-not-allowed'}`}>
+                        {taskCompleted ? '前往下一步' : '請先完成任務'} <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                    ) : (
+                    <button onClick={onNext} disabled={!taskCompleted} className={`px-6 py-2 rounded-full font-bold text-sm flex items-center gap-1.5 transition-all duration-300 ${taskCompleted ? 'text-white bg-orange-500 hover:bg-orange-600 shadow animate-pulse' : 'text-slate-400 bg-slate-200 cursor-not-allowed'}`}>
+                        {taskCompleted ? '去看看應用' : '請先完成任務'} <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                    )}
+                </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Scene 3: Applications of Fermentation
+        // ==========================================
+        function ApplicationsScene({ onNext }) {
+            return (
+                <div className="p-5 md:p-6 flex flex-col h-full overflow-y-auto custom-scrollbar animate-in fade-in duration-400 justify-between">
+                <h2 className="text-2xl font-extrabold text-blue-800 mb-4 text-center shrink-0">發酵的廣泛應用</h2>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 shrink-0">
+                    
+                    <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 flex flex-col relative overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="text-xl font-bold text-amber-700 mb-3 flex items-center gap-2 z-10">
+                            <span className="text-3xl">🍞</span> 製造與醃製食物
+                        </h3>
+                        
+                        <div className="space-y-2.5 z-10">
+                            <div className="bg-white/90 p-3 rounded-xl shadow-sm border border-amber-100">
+                            <h4 className="font-bold text-[15px] text-amber-600 mb-1 flex items-center gap-1.5">
+                                🥐 麵包膨脹與酒精飲料
+                            </h4>
+                            <p className="text-slate-700 leading-snug text-[13px]">
+                                <strong>酒精發酵應用：</strong>酵母菌分解糖分，產生<strong>乙醇（酒精）</strong>和<strong>二氧化碳</strong>。二氧化碳能使麵團膨脹，而乙醇則是用於製造大人喝的酒。
+                            </p>
+                            </div>
+                            
+                            <div className="bg-white/90 p-3 rounded-xl shadow-sm border border-amber-100">
+                            <h4 className="font-bold text-[15px] text-amber-600 mb-1 flex items-center gap-1.5">
+                                🥛 酸奶、乳酪與醃製食品
+                            </h4>
+                            <p className="text-slate-700 leading-snug text-[13px]">
+                                <strong>乳酸發酵應用：</strong>乳酸菌分解奶類或蔬菜中的糖分產生<strong>乳酸</strong>，使牛奶變酸變濃稠（如益力多、優格），也能用於製作泡菜等發酵醃製食品。
+                            </p>
+                            </div>
+                        </div>
+                        <div className="absolute -bottom-4 -right-4 text-8xl opacity-10 rotate-12 pointer-events-none">🥖</div>
+                    </div>
+
+                    <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 flex flex-col relative overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <h3 className="text-xl font-bold text-emerald-700 mb-3 flex items-center gap-2 z-10">
+                            <span className="text-3xl">⚡</span> 產生能源
+                        </h3>
+                        
+                        <div className="bg-white/90 p-3.5 rounded-xl shadow-sm border border-emerald-100 z-10">
+                            <h4 className="font-bold text-[15px] text-emerald-600 mb-1.5 flex items-center gap-1.5">
+                            🌿 環保燃料與綠色發電
+                            </h4>
+                            <p className="text-slate-700 leading-snug text-[13px]">
+                            科學家利用大型微生物發酵來分解有機垃圾，製造出<strong>氫氣</strong>和<strong>甲烷</strong>，或者製造生物燃料（如生物乙醇）代替石油用來發電或當作車子燃料，非常環保！
+                            </p>
+                        </div>
+                        
+                        <div className="mt-4 flex-grow flex items-center justify-center gap-2 z-10">
+                            <div className="flex flex-col items-center">
+                            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm border border-emerald-100">
+                                <span className="text-xl">🗑️</span>
+                            </div>
+                            <span className="text-[11px] font-bold text-emerald-600 mt-1">有機垃圾</span>
+                            </div>
+                            
+                            <div className="flex flex-col items-center mx-1 text-emerald-400">
+                                <i className="fa-solid fa-arrow-right text-lg"></i>
+                                <span className="text-[9px] font-bold mt-0.5">發酵變身</span>
+                            </div>
+                            
+                            <div className="flex flex-col items-center">
+                            <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center shadow-sm border border-emerald-300 relative">
+                                <span className="text-2xl">🚗</span>
+                                <span className="absolute -bottom-0.5 -right-0.5 text-xs">🌱</span>
+                            </div>
+                            <span className="text-[11px] font-bold text-emerald-700 mt-1">環保發電</span>
+                            </div>
+                        </div>
+                        <div className="absolute -bottom-4 -right-4 text-8xl opacity-10 -rotate-12 pointer-events-none">🔋</div>
+                    </div>
+
+                </div>
+
+                <div className="mt-4 bg-white p-4 rounded-2xl shadow-sm border border-blue-100 relative shrink-0">
+                    <div className="absolute top-0 left-0 w-1.5 h-full bg-blue-500 rounded-l-2xl"></div>
+                    <h3 className="text-lg font-bold text-blue-800 mb-2 flex items-center gap-1.5 pl-3">
+                        <i className="fa-solid fa-flask-vial"></i> 科學筆記：發酵的文字方程式
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pl-3 pr-1">
+                        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <div className="font-bold text-slate-700 mb-1.5 text-[13px] flex items-center gap-1.5"><i className="fa-solid fa-bottle-water text-blue-500"></i> 1. 乳酸發酵 (例：益力多、泡菜)</div>
+                            <div className="flex flex-wrap items-center gap-1 text-[12px] font-bold">
+                                <span className="bg-white px-1.5 py-0.5 rounded border shadow-sm">糖分</span>
+                                <i className="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
+                                <span className="bg-green-100 text-green-800 px-1.5 py-0.5 rounded border border-green-200 shadow-sm">乳酸</span>
+                                <i className="fa-solid fa-plus text-slate-400 text-[10px]"></i>
+                                <span className="bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded border border-yellow-200 shadow-sm">能量</span>
+                            </div>
+                            <div className="text-[11px] text-red-500 mt-1.5 font-bold"><i className="fa-solid fa-circle-exclamation"></i> 條件：必須在無氧（沒有氧氣）情況下進行！</div>
+                        </div>
+                        <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <div className="font-bold text-slate-700 mb-1.5 text-[13px] flex items-center gap-1.5"><i className="fa-solid fa-bread-slice text-amber-500"></i> 2. 酒精發酵 (例：麵包、釀酒)</div>
+                            <div className="flex flex-wrap items-center gap-1 text-[12px] font-bold">
+                                <span className="bg-white px-1.5 py-0.5 rounded border shadow-sm">糖分</span>
+                                <i className="fa-solid fa-arrow-right text-slate-400 text-[10px]"></i>
+                                <span className="bg-green-100 text-green-800 px-1.5 py-0.5 rounded border border-green-200 shadow-sm">乙醇(酒精) + 二氧化碳</span>
+                                <i className="fa-solid fa-plus text-slate-400 text-[10px]"></i>
+                                <span className="bg-yellow-100 text-yellow-700 px-1.5 py-0.5 rounded border border-yellow-200 shadow-sm">能量</span>
+                            </div>
+                            <div className="text-[11px] text-red-500 mt-1.5 font-bold"><i className="fa-solid fa-circle-exclamation"></i> 條件：必須在無氧（沒有氧氣）情況下進行！</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="flex justify-end mt-4 shrink-0 pt-1">
+                    <button onClick={onNext} className="px-6 py-2 rounded-full font-bold text-sm text-white bg-blue-500 hover:bg-blue-600 flex items-center gap-2 shadow-sm transform hover:scale-102 transition-all">
+                    前往氣球實驗室 <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Scene 4: Balloon Experiment
+        // ==========================================
+        function ExperimentScene({ onNext }) {
+            const [ingredients, setIngredients] = useState({ water: false, yeast: false, sugar: false });
+            const [status, setStatus] = useState('準備中');
+            const [balloonSize, setBalloonSize] = useState(1);
+
+            const addIngredient = (item) => setIngredients(prev => ({ ...prev, [item]: true }));
+            const resetExperiment = () => { setIngredients({ water: false, yeast: false, sugar: false }); setStatus('準備中'); setBalloonSize(1); };
+
+            const runExperiment = () => {
+                if (!ingredients.water || !ingredients.yeast) { setStatus('錯誤：必須要有溫水和酵母才能開始！'); return; }
+                if (ingredients.sugar) {
+                    setStatus('發酵中... 酵母菌正在吃糖！');
+                    let size = 1; const interval = setInterval(() => { size += 0.2; setBalloonSize(size); if (size >= 2.5) { clearInterval(interval); setStatus('成功！酵母菌排出了二氧化碳，吹脹了氣球！'); } }, 250);
+                } else {
+                    setStatus('觀察中...'); setTimeout(() => setStatus('失敗！氣球沒有變大。因為酵母菌沒有「糖」做食物，肚餓沒力氣產生氣體！'), 1500);
+                }
+            };
+
+            return (
+                <div className="p-5 md:p-6 h-full flex flex-col animate-in fade-in overflow-y-auto custom-scrollbar justify-between">
+                <div className="shrink-0">
+                    <h2 className="text-2xl font-extrabold text-blue-800 mb-1 text-center">酵母菌的呼吸魔法</h2>
+                    <p className="text-center text-slate-500 text-[13px] mb-4">探究問題：如果不加糖，氣球還會變大嗎？試試看！</p>
+                </div>
+
+                <div className="flex-grow flex flex-col md:flex-row gap-5 shrink-0 min-h-[320px]">
+                    <div className="flex-1 bg-slate-50 rounded-2xl border-2 border-slate-200 flex flex-col items-center justify-end pb-6 relative overflow-hidden shadow-inner min-h-[250px] md:min-h-full">
+                    <div className="absolute top-3 left-3 right-3 bg-white/95 p-2.5 rounded-lg text-center font-bold text-[13px] text-blue-800 shadow-sm border border-blue-100 z-20">
+                        {status}
+                    </div>
+                    <div className="w-14 h-16 bg-red-400 rounded-[50%] mb-[-8px] z-10 transition-all duration-300 origin-bottom flex items-center justify-center shadow-inner" style={{ transform: `scale(${balloonSize})` }}>
+                        {balloonSize > 1.5 && <i className="fa-solid fa-wind text-white/50 text-xl"></i>}
+                    </div>
+                    <div className="w-20 h-32 bg-blue-50 border-4 border-blue-200 rounded-b-xl rounded-t-sm relative flex flex-col justify-end overflow-hidden z-0">
+                        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-6 h-6 border-4 border-blue-200 border-b-0"></div>
+                        <div className="w-full transition-all duration-500 flex flex-col justify-end" style={{ height: ingredients.water ? '50%' : '0%' }}>
+                        <div className="w-full h-full bg-blue-300/50 relative">
+                            {ingredients.sugar && <div className="absolute bottom-0 w-full h-3 bg-white/60"></div>}
+                            {ingredients.yeast && <div className="absolute bottom-3 w-full h-3 bg-yellow-600/60"></div>}
+                        </div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div className="w-full md:w-1/3 flex flex-col gap-3">
+                    <div className="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+                        <h3 className="font-bold mb-2 text-slate-700 text-[14px]">步驟 1：加入材料</h3>
+                        <button onClick={() => addIngredient('water')} disabled={ingredients.water} className={`w-full py-2 mb-1.5 rounded-lg font-bold border text-[13px] transition-colors ${ingredients.water ? 'bg-blue-100 border-blue-300 text-blue-400' : 'bg-blue-50 hover:bg-blue-100 border-blue-300 text-blue-700'}`}>{ingredients.water ? '✓ 已加溫水' : '+ 加入溫水'}</button>
+                        <button onClick={() => addIngredient('yeast')} disabled={ingredients.yeast} className={`w-full py-2 mb-1.5 rounded-lg font-bold border text-[13px] transition-colors ${ingredients.yeast ? 'bg-yellow-100 border-yellow-300 text-yellow-500' : 'bg-yellow-50 hover:bg-yellow-100 border-yellow-300 text-yellow-700'}`}>{ingredients.yeast ? '✓ 已加乾酵母' : '+ 加入乾酵母'}</button>
+                        <button onClick={() => addIngredient('sugar')} disabled={ingredients.sugar} className={`w-full py-2 rounded-lg font-bold border text-[13px] transition-colors ${ingredients.sugar ? 'bg-slate-100 border-slate-300 text-slate-400' : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'}`}>{ingredients.sugar ? '✓ 已加砂糖' : '+ 加入砂糖 (食物)'}</button>
+                    </div>
+
+                    <div className="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 flex-grow flex flex-col justify-center">
+                        <h3 className="font-bold mb-2 text-slate-700 text-[14px]">步驟 2：開始觀察</h3>
+                        <button onClick={runExperiment} className="w-full py-3 rounded-lg font-bold text-white bg-green-500 hover:bg-green-600 flex items-center justify-center gap-1.5 mb-2 shadow-sm text-[14px] active:scale-95 transition-transform"><i className="fa-solid fa-play"></i> 套上氣球並靜置</button>
+                        <button onClick={resetExperiment} className="w-full py-1.5 rounded-lg font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 flex items-center justify-center gap-1.5 text-[13px] transition-colors"><i className="fa-solid fa-rotate-right"></i> 重新實驗</button>
+                    </div>
+                    </div>
+                </div>
+
+                <div className="mt-4 flex justify-end shrink-0 pt-1">
+                    <button onClick={onNext} className="px-6 py-2 rounded-full font-bold text-sm text-white bg-orange-500 hover:bg-orange-600 flex items-center gap-2 shadow-sm transform hover:scale-102 transition-all">
+                    去挑戰小測驗 <i className="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // Scene 5: Quiz
+        // ==========================================
+        function QuizScene({ onRestart }) {
+            const [currentQ, setCurrentQ] = useState(0);
+            const [score, setScore] = useState(0);
+            const [showResult, setShowResult] = useState(false);
+            const [feedback, setFeedback] = useState(null);
+
+            const questions = [
+                { q: "科學上，酒精發酵的「文字方程式」中，除了產生能量和酒精，還會排出什麼氣體讓麵包變大？", options: ["A. 氧氣", "B. 二氧化碳", "C. 氫氣", "D. 氮氣"], ans: 1 },
+                { q: "為什麼益力多要特別挑選「代田菌」這種乳酸菌？", options: ["A. 因為牠的顏色最漂亮", "B. 具強大耐酸性，能抵抗胃酸和膽汁並活著到達腸道", "C. 因為牠游得最快", "D. 因為牠不用吃糖"], ans: 1 },
+                { q: "在工廠發酵的過程中，代田菌吃掉牛奶裡的糖分後，會產生什麼物質讓牛奶變酸？", options: ["A. 檸檬酸", "B. 氨基酸", "C. 乳酸", "D. 胃酸"], ans: 2 },
+                { q: "在「滅菌處理」步驟中，工廠為什麼要進行徹底的高溫大掃除？", options: ["A. 為了讓牛奶變暖更好喝", "B. 殺死壞細菌，防止雜菌污染", "C. 為了把糖分溶解", "D. 幫機器洗澡"], ans: 1 },
+                { q: "乳酸發酵和酒精發酵都有一個非常關鍵的共同科學條件，請問是什麼？", options: ["A. 必須在充滿氧氣的情況下進行", "B. 必須在無氧（沒有氧氣）的情況下進行", "C. 必須放在陽光下曝曬", "D. 必須加入大量的鹽"], ans: 1 }
+            ];
+
+            const handleAnswer = (index) => {
+                if (feedback !== null) return;
+                if (index === questions[currentQ].ans) { setScore(score + 1); setFeedback('correct'); } else { setFeedback('incorrect'); }
+                setTimeout(() => {
+                    setFeedback(null);
+                    if (currentQ < questions.length - 1) setCurrentQ(currentQ + 1); else setShowResult(true);
+                }, 1300);
+            };
+
+            if (showResult) {
+                return (
+                <div className="p-8 text-center h-full flex flex-col justify-center items-center animate-in zoom-in duration-300">
+                    <i className={`fa-solid fa-medal text-6xl mb-4 ${score > 3 ? "text-yellow-500" : "text-slate-400"}`}></i>
+                    <h2 className="text-3xl font-extrabold text-blue-800 mb-3">測驗完成！</h2>
+                    <p className="text-xl mb-6">得分：<span className="text-5xl font-bold text-orange-500 mx-2">{score}</span> / {questions.length}</p>
+                    <p className={`text-lg font-bold mb-6 ${score === questions.length ? "text-green-600" : "text-blue-600"}`}>
+                        {score === questions.length ? "太厲害了！你已經是首席發酵小科學家！" : "表現不錯！有空可以再複習一下工廠的步驟喔！"}
+                    </p>
+                    <button onClick={onRestart} className="bg-blue-600 text-white text-base font-bold py-2.5 px-8 rounded-full shadow-md flex items-center gap-2 transform hover:scale-105 transition-all"><i className="fa-solid fa-rotate-right"></i> 再玩一次</button>
+                </div>
+                );
+            }
+
+            return (
+                <div className="p-6 md:p-8 h-full flex flex-col animate-in fade-in overflow-hidden justify-between">
+                    <div className="flex justify-between items-center mb-4 shrink-0">
+                        <h2 className="text-2xl font-extrabold text-blue-800">知識小測驗</h2>
+                        <span className="bg-blue-100 text-blue-800 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm">第 {currentQ + 1} / {questions.length} 題</span>
+                    </div>
+
+                    <div className="bg-white border-4 border-blue-100 p-5 md:p-6 rounded-2xl flex-grow flex flex-col justify-center relative shadow-sm shrink-0 min-h-[300px]">
+                        <h3 className="text-lg font-bold mb-5 leading-relaxed text-slate-700 text-center">
+                            {questions[currentQ].q}
+                        </h3>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {questions[currentQ].options.map((opt, i) => {
+                                let btnClass = "bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-700";
+                                if (feedback !== null) {
+                                    if (i === questions[currentQ].ans) btnClass = "bg-green-100 border-green-500 text-green-800 font-bold shadow-sm";
+                                    else if (feedback === 'incorrect' && i !== questions[currentQ].ans) btnClass = "opacity-50 border-slate-200 bg-slate-50";
+                                }
+                                return (
+                                    <button key={i} onClick={() => handleAnswer(i)} className={`p-3 rounded-xl text-left text-[14px] transition-all duration-200 ${btnClass}`}>{opt}</button>
+                                );
+                            })}
+                        </div>
+
+                        {feedback === 'correct' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-white/90 rounded-xl z-10 animate-in zoom-in backdrop-blur-sm">
+                            <div className="text-green-500 flex flex-col items-center">
+                                <i className="fa-solid fa-circle-check text-6xl mb-2 drop-shadow-md"></i><span className="text-3xl font-extrabold">答對了！</span>
+                            </div>
+                        </div>
+                        )}
+                        {feedback === 'incorrect' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-white/90 rounded-xl z-10 animate-in zoom-in backdrop-blur-sm">
+                            <div className="text-red-500 flex flex-col items-center">
+                                <span className="text-7xl font-extrabold mb-2 drop-shadow-md">✗</span><span className="text-3xl font-extrabold">再接再厲！</span>
+                            </div>
+                        </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
